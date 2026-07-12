@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNIKOL — Portail de Paiement TMB</title>
+<style>
+  :root{
+    --navy:#12365f;
+    --navy-dark:#0c2847;
+    --green:#1e8e5a;
+    --green-dark:#166b45;
+    --pink-bg:#fbe9ec;
+    --pink-border:#f3c6ce;
+    --text:#1f2937;
+    --muted:#64748b;
+    --border:#d7dde5;
+    --card-bg:#ffffff;
+    --page-bg:#eef1f5;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Segoe UI", Roboto, -apple-system, Arial, sans-serif;
+    background:var(--page-bg);
+    color:var(--text);
+  }
+
+  header{
+    background:linear-gradient(180deg,var(--navy) 0%,var(--navy-dark) 100%);
+    color:#fff;
+    text-align:center;
+    padding:38px 20px 34px;
+  }
+  header h1{
+    margin:0 0 8px;
+    font-size:2.1rem;
+    font-weight:700;
+    letter-spacing:.2px;
+  }
+  header p{
+    margin:0;
+    font-size:.98rem;
+    color:#cfe0f0;
+    font-weight:400;
+  }
+
+  main{
+    max-width:780px;
+    margin:-30px auto 60px;
+    padding:0 20px;
+  }
+
+  .card{
+    background:var(--card-bg);
+    border-radius:10px;
+    box-shadow:0 10px 30px rgba(15,35,60,.12);
+    padding:34px 36px 40px;
+  }
+
+  .card h2{
+    margin:0 0 6px;
+    color:var(--navy);
+    font-size:1.35rem;
+  }
+  .card .divider{
+    height:1px;
+    background:var(--border);
+    margin:14px 0 26px;
+  }
+
+  label{
+    display:block;
+    font-weight:600;
+    font-size:.92rem;
+    margin-bottom:7px;
+    color:#2b3a4a;
+  }
+
+  .field{margin-bottom:22px;}
+
+  input[type="text"],
+  input[type="tel"],
+  input[type="password"],
+  select{
+    width:100%;
+    padding:12px 14px;
+    border:1px solid var(--border);
+    border-radius:7px;
+    font-size:.95rem;
+    color:var(--text);
+    background:#fff;
+    transition:border-color .15s, box-shadow .15s;
+    font-family:inherit;
+  }
+  input::placeholder{color:#9aa5b1;}
+  input:focus, select:focus{
+    outline:none;
+    border-color:var(--navy);
+    box-shadow:0 0 0 3px rgba(18,54,95,.12);
+  }
+  select{
+    appearance:auto;
+    -webkit-appearance:menulist;
+    position:relative;
+    z-index:1;
+    pointer-events:auto;
+    cursor:pointer;
+  }
+
+  input.invalid, select.invalid{
+    border-color:#e0555a;
+    box-shadow:0 0 0 3px rgba(224,85,90,.12);
+  }
+  .error-msg{
+    color:#c0393e;
+    font-size:.82rem;
+    margin-top:6px;
+    display:none;
+  }
+  .error-msg.show{display:block;}
+
+  #montant{
+    background:var(--pink-bg);
+    border-color:var(--pink-border);
+    font-weight:700;
+    font-size:1.05rem;
+    color:var(--navy-dark);
+    cursor:not-allowed;
+  }
+  #montant.filled{
+    background:#eafaf1;
+    border-color:#bfe9d0;
+    color:var(--green-dark);
+  }
+  .montant-hint{
+    font-size:.8rem;
+    color:var(--muted);
+    margin-top:6px;
+  }
+
+  .pay-modes{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:14px;
+    margin-bottom:20px;
+  }
+  .pay-mode{
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:14px 10px;
+    text-align:center;
+    font-weight:700;
+    cursor:pointer;
+    color:#3a4a5a;
+    background:#fff;
+    transition:all .15s;
+    user-select:none;
+  }
+  .pay-mode.active{
+    border-color:var(--green);
+    background:#f1faf4;
+    color:var(--green-dark);
+  }
+  .pay-mode:hover{border-color:var(--green);}
+
+  .pay-panel{
+    border-left:4px solid var(--green);
+    background:#f8fafb;
+    border-radius:0 8px 8px 0;
+    padding:20px 22px;
+    margin-bottom:26px;
+  }
+  .pay-panel .row2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  .pay-panel h4{
+    margin:0 0 4px;
+    font-size:.95rem;
+    color:#2b3a4a;
+  }
+
+  .btn-confirm{
+    width:100%;
+    background:var(--green);
+    color:#fff;
+    border:none;
+    padding:16px;
+    border-radius:8px;
+    font-size:1.02rem;
+    font-weight:700;
+    cursor:pointer;
+    transition:background .15s, transform .05s;
+  }
+  .btn-confirm:hover{background:var(--green-dark);}
+  .btn-confirm:active{transform:scale(.995);}
+  .btn-confirm:disabled{
+    background:#9bb8ab;
+    cursor:not-allowed;
+  }
+
+  footer{
+    text-align:center;
+    color:var(--muted);
+    font-size:.85rem;
+    padding:0 20px 40px;
+  }
+
+  /* Modal / receipt */
+  .overlay{
+    position:fixed; inset:0;
+    background:rgba(10,20,35,.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:50;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    background:#fff;
+    border-radius:12px;
+    max-width:420px;
+    width:100%;
+    padding:32px 28px;
+    text-align:center;
+    animation:pop .18s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.92);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .modal .icon{
+    width:56px;height:56px;
+    border-radius:50%;
+    background:#e8f8ef;
+    color:var(--green);
+    display:flex;align-items:center;justify-content:center;
+    margin:0 auto 16px;
+    font-size:1.6rem;
+  }
+  .modal.processing .icon{
+    background:#eef2f7;
+    color:var(--navy);
+  }
+  .modal h3{margin:0 0 8px;color:var(--navy-dark);}
+  .modal p{color:var(--muted);font-size:.92rem;margin:0 0 4px;}
+  .receipt{
+    text-align:left;
+    background:#f8fafb;
+    border-radius:8px;
+    padding:14px 16px;
+    margin:18px 0;
+    font-size:.86rem;
+  }
+  .receipt div{display:flex;justify-content:space-between;padding:4px 0;}
+  .receipt span:first-child{color:var(--muted);}
+  .receipt span:last-child{font-weight:600;color:var(--text);}
+  .modal .close-btn{
+    margin-top:10px;
+    background:var(--navy);
+    color:#fff;
+    border:none;
+    padding:11px 20px;
+    border-radius:7px;
+    font-weight:600;
+    cursor:pointer;
+    width:100%;
+  }
+  .modal .close-btn:hover{background:var(--navy-dark);}
+  .modal-actions{display:flex;gap:10px;margin-top:10px;}
+  .modal-actions button{margin-top:0;}
+  .modal .print-btn{background:var(--green);color:#fff;border:none;padding:11px 20px;border-radius:7px;font-weight:600;cursor:pointer;width:100%;}
+  .modal .print-btn:hover{background:var(--green-dark);}
+  @media print{
+    body *{visibility:hidden;}
+    #modalSuccess, #modalSuccess *{visibility:visible;}
+    #modalSuccess{position:absolute;left:0;top:0;max-width:none;width:100%;box-shadow:none;}
+    .modal-actions{display:none;}
+  }
+
+  .spinner{
+    width:34px;height:34px;
+    border:3px solid #d7e0ea;
+    border-top-color:var(--navy);
+    border-radius:50%;
+    animation:spin .8s linear infinite;
+    margin:0 auto 16px;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .hidden{display:none !important;}
+  .auth-card{max-width:520px;margin:0 auto;}
+  .auth-switch{display:flex;gap:8px;margin-bottom:24px;}
+  .auth-switch button,.account-actions button{
+    border:1px solid var(--border);background:#fff;color:var(--navy);
+    padding:10px 14px;border-radius:7px;font-weight:700;cursor:pointer;
+  }
+  .auth-switch button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .auth-error{color:#c0393e;font-size:.86rem;margin:0 0 16px;display:none;}
+  .auth-error.show{display:block;}
+  .account-bar{
+    background:#fff;border-radius:8px;padding:14px 18px;margin-bottom:14px;
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    box-shadow:0 5px 18px rgba(15,35,60,.08);
+  }
+  .account-name{font-weight:700;color:var(--navy);}
+  .account-meta{font-size:.82rem;color:var(--muted);margin-top:2px;}
+  .account-actions{display:flex;gap:8px;}
+  .account-actions button.active{background:var(--green);color:#fff;border-color:var(--green);}
+  .history-empty{text-align:center;color:var(--muted);padding:24px 0;}
+  .history-table-wrap{overflow-x:auto;}
+  .history-table{width:100%;border-collapse:collapse;font-size:.86rem;}
+  .history-table th,.history-table td{padding:11px 9px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;}
+  .history-table th{color:var(--navy);background:#f8fafb;}
+  .status-paid{color:var(--green-dark);font-weight:700;}
+
+  @media (max-width:600px){
+    header h1{font-size:1.5rem;}
+    main{margin-top:-20px;}
+    .card{padding:26px 20px 30px;}
+    .pay-panel .row2{grid-template-columns:1fr;}
+    .account-bar{align-items:flex-start;flex-direction:column;}
+    .account-actions{width:100%;}
+    .account-actions button{flex:1;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Université de Kolwezi (UNIKOL)</h1>
+  <p>Portail Officiel de Paiement en Ligne via la TMB</p>
+</header>
+
+<main id="authMain">
+  <div class="card auth-card">
+    <h2 id="authTitle">Créer un compte étudiant</h2>
+    <div class="divider"></div>
+    <div class="auth-switch">
+      <button type="button" class="active" id="showRegisterBtn">Inscription</button>
+      <button type="button" id="showLoginBtn">Connexion</button>
+    </div>
+    <p class="auth-error" id="authError"></p>
+    <form id="registerForm">
+      <div class="field">
+        <label for="registerMatricule">Numéro Matricule</label>
+        <input type="text" id="registerMatricule" placeholder="Ex: 22-UK-0452" required>
+      </div>
+      <div class="field">
+        <label for="registerNom">Nom Complet</label>
+        <input type="text" id="registerNom" placeholder="Nom, Postnom &amp; Prénom" required>
+      </div>
+      <div class="field">
+        <label for="registerPassword">Mot de passe</label>
+        <input type="password" id="registerPassword" minlength="4" placeholder="Minimum 4 caractères" required>
+      </div>
+      <button type="submit" class="btn-confirm">Créer mon compte</button>
+    </form>
+    <form id="loginForm" class="hidden">
+      <div class="field">
+        <label for="loginMatricule">Numéro Matricule</label>
+        <input type="text" id="loginMatricule" placeholder="Ex: 22-UK-0452" required>
+      </div>
+      <div class="field">
+        <label for="loginPassword">Mot de passe</label>
+        <input type="password" id="loginPassword" required>
+      </div>
+      <button type="submit" class="btn-confirm">Se connecter</button>
+    </form>
+  </div>
+</main>
+
+<main id="paymentMain" class="hidden">
+  <div class="account-bar">
+    <div>
+      <div class="account-name" id="accountName"></div>
+      <div class="account-meta" id="accountMatricule"></div>
+    </div>
+    <div class="account-actions">
+      <button type="button" class="active" id="showPaymentBtn">Paiement</button>
+      <button type="button" id="showHistoryBtn">Historique</button>
+      <button type="button" id="logoutBtn">Déconnexion</button>
+    </div>
+  </div>
+
+  <div class="card" id="paymentCard">
+    <h2>Frais Universitaires</h2>
+    <div class="divider"></div>
+
+    <form id="paymentForm" novalidate>
+
+      <div class="field">
+        <label for="matricule">Numéro Matricule</label>
+        <input type="text" id="matricule" placeholder="Ex: 22-UK-0452">
+        <div class="error-msg" id="err-matricule">Veuillez remplir ce champ.</div>
+      </div>
+
+      <div class="field">
+        <label for="nom">Nom Complet</label>
+        <input type="text" id="nom" placeholder="Nom, Postnom &amp; Prénom">
+        <div class="error-msg" id="err-nom">Veuillez remplir ce champ.</div>
+      </div>
+
+      <div class="field">
+        <label for="faculte">Faculté / Option</label>
+        <select id="faculte">
+          <option value="">Sélectionnez votre faculté</option>
+          <option value="droit">Droit</option>
+          <option value="medecine">Médecine</option>
+          <option value="polytech">Polytechnique / Sciences Appliquées</option>
+          <option value="eco">Sciences Économiques et de Gestion</option>
+          <option value="info">Sciences Informatiques</option>
+          <option value="lettres">Lettres et Sciences Humaines</option>
+          <option value="social">Sciences Sociales, Politiques et Administratives</option>
+        </select>
+        <div class="error-msg" id="err-faculte">Veuillez sélectionner une faculté.</div>
+      </div>
+
+      <div class="field">
+        <label for="typeFrais">Type de Frais</label>
+        <select id="typeFrais">
+          <option value="">Sélectionnez le type de frais</option>
+          <option value="minerval1">Minerval — 1ère tranche</option>
+          <option value="minerval2">Minerval — 2ème tranche</option>
+          <option value="minerval3">Minerval — 3ème tranche</option>
+          <option value="examen">Frais d'Examen</option>
+          <option value="labo">Frais de Laboratoire</option>
+          <option value="biblio">Frais de Bibliothèque</option>
+          <option value="recours">Frais de Recours</option>
+        </select>
+        <div class="error-msg" id="err-typeFrais">Veuillez sélectionner un type de frais.</div>
+      </div>
+
+      <div class="field">
+        <label for="montant">Montant à Payer (USD)</label>
+        <input type="text" id="montant" readonly placeholder="0.00 $">
+        <div class="montant-hint">Le montant est calculé automatiquement selon la faculté et le type de frais choisis.</div>
+      </div>
+
+      <div class="field">
+        <label>Mode de paiement TMB</label>
+        <div class="pay-modes">
+          <div class="pay-mode active" data-mode="mobile">Pepele Mobile</div>
+          <div class="pay-mode" data-mode="carte">Carte Bancaire TMB</div>
+        </div>
+      </div>
+
+      <div class="pay-panel" id="panel-mobile">
+        <h4>Numéro de Téléphone Pepele Mobile</h4>
+        <input type="tel" id="phone" placeholder="Ex: 099XXXXXXX">
+        <div class="error-msg" id="err-phone">Entrez un numéro valide (ex: 099XXXXXXX).</div>
+      </div>
+
+      <div class="pay-panel" id="panel-carte" style="display:none;">
+        <div class="field" style="margin-bottom:16px;">
+          <h4>Numéro de Carte</h4>
+          <input type="text" id="cardNumber" placeholder="•••• •••• •••• ••••" maxlength="19">
+          <div class="error-msg" id="err-cardNumber">Numéro de carte invalide (16 chiffres).</div>
+        </div>
+        <div class="row2">
+          <div class="field" style="margin-bottom:0;">
+            <h4>Expiration</h4>
+            <input type="text" id="cardExp" placeholder="MM/AA" maxlength="5">
+            <div class="error-msg" id="err-cardExp">Format MM/AA requis.</div>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <h4>CVV</h4>
+            <input type="text" id="cardCvv" placeholder="•••" maxlength="3">
+            <div class="error-msg" id="err-cardCvv">3 chiffres requis.</div>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-confirm" id="submitBtn">Confirmer le paiement</button>
+    </form>
+  </div>
+
+  <div class="card hidden" id="historyCard">
+    <h2>Historique de mes paiements</h2>
+    <div class="divider"></div>
+    <div class="history-table-wrap" id="historyContent"></div>
+  </div>
+</main>
+
+<footer>© 2026 Université de Kolwezi - En partenariat avec la Trust Merchant Bank (TMB). Tous droits réservés.</footer>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay">
+  <div class="modal processing" id="modalProcessing">
+    <div class="spinner"></div>
+    <h3>Traitement du paiement…</h3>
+    <p>Veuillez patienter, ne fermez pas cette page.</p>
+  </div>
+
+  <div class="modal" id="modalSuccess" style="display:none;">
+    <div class="icon">✓</div>
+    <h3>Paiement Confirmé</h3>
+    <p>Votre transaction a été traitée avec succès.</p>
+    <div class="receipt" id="receiptBody"></div>
+    <div class="modal-actions">
+      <button class="print-btn" id="printReceiptBtn" type="button">Imprimer le bordereau</button>
+      <button class="close-btn" id="closeModalBtn" type="button">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+
+  // Fee schedule: base amount per type, faculty multiplier
+  const feesBase = {
+    minerval1: 150,
+    minerval2: 150,
+    minerval3: 120,
+    examen: 45,
+    labo: 35,
+    biblio: 15,
+    recours: 25
+  };
+  const facMultiplier = {
+    droit: 1,
+    medecine: 1.6,
+    polytech: 1.45,
+    eco: 1.05,
+    info: 1.3,
+    lettres: 0.9,
+    social: 0.95
+  };
+
+  const $ = id => document.getElementById(id);
+
+  // Simulation locale de la table Supabase `paiements`.
+  const simulatedSupabase = (() => {
+    const storageKey = 'unikol_supabase_paiements_v1';
+    const studentKey = 'unikol_supabase_etudiants_v1';
+    const sessionKey = 'unikol_supabase_session_v1';
+    function readTable(){
+      try {
+        const rows = JSON.parse(localStorage.getItem(storageKey) || '[]');
+        return Array.isArray(rows) ? rows : [];
+      } catch (_) { return []; }
+    }
+    function writeTable(rows){ localStorage.setItem(storageKey, JSON.stringify(rows)); }
+    function readStudents(){
+      try {
+        const rows = JSON.parse(localStorage.getItem(studentKey) || '[]');
+        return Array.isArray(rows) ? rows : [];
+      } catch (_) { return []; }
+    }
+    function writeStudents(rows){ localStorage.setItem(studentKey, JSON.stringify(rows)); }
+    function passwordHash(value){
+      return btoa(unescape(encodeURIComponent(`UNIKOL-DEMO:${value}`)));
+    }
+    return {
+      async register(student){
+        const students = readStudents();
+        const matricule = student.matricule.trim().toUpperCase();
+        if(students.some(row => row.matricule === matricule)){
+          return { data: null, error: { message: 'Ce matricule possède déjà un compte.' } };
+        }
+        const account = {
+          id: crypto.randomUUID ? crypto.randomUUID() : `ETU-${Date.now()}`,
+          matricule,
+          nom_complet: student.nom_complet.trim(),
+          password_hash: passwordHash(student.password),
+          created_at: new Date().toISOString()
+        };
+        students.push(account);
+        writeStudents(students);
+        localStorage.setItem(sessionKey, account.id);
+        return { data: account, error: null };
+      },
+      async login(matricule, password){
+        const account = readStudents().find(row =>
+          row.matricule === matricule.trim().toUpperCase() && row.password_hash === passwordHash(password)
+        );
+        if(!account) return { data: null, error: { message: 'Matricule ou mot de passe incorrect.' } };
+        localStorage.setItem(sessionKey, account.id);
+        return { data: account, error: null };
+      },
+      currentStudent(){
+        const id = localStorage.getItem(sessionKey);
+        return readStudents().find(row => row.id === id) || null;
+      },
+      logout(){ localStorage.removeItem(sessionKey); },
+      async insert(payment){
+        const rows = readTable();
+        rows.unshift(payment);
+        writeTable(rows);
+        return { data: payment, error: null };
+      },
+      async select(){ return { data: readTable(), error: null }; },
+      async byMatricule(matricule){
+        const value = matricule.trim().toLowerCase();
+        return { data: readTable().filter(row => row.matricule.toLowerCase() === value), error: null };
+      },
+      clear(){ localStorage.removeItem(storageKey); }
+    };
+  })();
+  window.UNIKOL_SUPABASE = simulatedSupabase;
+
+  let currentStudent = null;
+
+  function showAuth(mode = 'register'){
+    $('authMain').classList.remove('hidden');
+    $('paymentMain').classList.add('hidden');
+    const registering = mode === 'register';
+    $('registerForm').classList.toggle('hidden', !registering);
+    $('loginForm').classList.toggle('hidden', registering);
+    $('showRegisterBtn').classList.toggle('active', registering);
+    $('showLoginBtn').classList.toggle('active', !registering);
+    $('authTitle').textContent = registering ? 'Créer un compte étudiant' : 'Connexion étudiant';
+    $('authError').classList.remove('show');
+  }
+
+  function showStudentSpace(student){
+    currentStudent = student;
+    $('authMain').classList.add('hidden');
+    $('paymentMain').classList.remove('hidden');
+    $('accountName').textContent = student.nom_complet;
+    $('accountMatricule').textContent = `Matricule : ${student.matricule}`;
+    $('matricule').value = student.matricule;
+    $('nom').value = student.nom_complet;
+    $('matricule').readOnly = true;
+    $('nom').readOnly = true;
+    showPaymentView();
+  }
+
+  function showPaymentView(){
+    $('paymentCard').classList.remove('hidden');
+    $('historyCard').classList.add('hidden');
+    $('showPaymentBtn').classList.add('active');
+    $('showHistoryBtn').classList.remove('active');
+  }
+
+  async function showHistoryView(){
+    $('paymentCard').classList.add('hidden');
+    $('historyCard').classList.remove('hidden');
+    $('showPaymentBtn').classList.remove('active');
+    $('showHistoryBtn').classList.add('active');
+    const result = await simulatedSupabase.byMatricule(currentStudent.matricule);
+    renderHistory(result.data);
+  }
+
+  function renderHistory(payments){
+    const content = $('historyContent');
+    content.replaceChildren();
+    if(!payments.length){
+      const empty = document.createElement('p');
+      empty.className = 'history-empty';
+      empty.textContent = 'Aucun paiement enregistré pour le moment.';
+      content.appendChild(empty);
+      return;
+    }
+    const table = document.createElement('table');
+    table.className = 'history-table';
+    const head = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    ['Date','Référence','Type de frais','Montant','Mode','Statut'].forEach(label => {
+      const th = document.createElement('th'); th.textContent = label; headRow.appendChild(th);
+    });
+    head.appendChild(headRow);
+    const body = document.createElement('tbody');
+    payments.forEach(payment => {
+      const row = document.createElement('tr');
+      const values = [
+        new Date(payment.created_at).toLocaleDateString('fr-FR'), payment.reference,
+        payment.type_frais_label, formatUSD(payment.montant_usd), payment.mode_label, payment.statut
+      ];
+      values.forEach((value, index) => {
+        const td = document.createElement('td');
+        td.textContent = value;
+        if(index === 5) td.className = 'status-paid';
+        row.appendChild(td);
+      });
+      body.appendChild(row);
+    });
+    table.append(head, body);
+    content.appendChild(table);
+  }
+
+  $('showRegisterBtn').addEventListener('click', () => showAuth('register'));
+  $('showLoginBtn').addEventListener('click', () => showAuth('login'));
+  $('showPaymentBtn').addEventListener('click', showPaymentView);
+  $('showHistoryBtn').addEventListener('click', showHistoryView);
+  $('logoutBtn').addEventListener('click', () => {
+    simulatedSupabase.logout();
+    currentStudent = null;
+    $('paymentForm').reset();
+    showAuth('login');
+  });
+
+  $('registerForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const result = await simulatedSupabase.register({
+      matricule: $('registerMatricule').value,
+      nom_complet: $('registerNom').value,
+      password: $('registerPassword').value
+    });
+    if(result.error){
+      $('authError').textContent = result.error.message;
+      $('authError').classList.add('show');
+      return;
+    }
+    showStudentSpace(result.data);
+  });
+
+  $('loginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const result = await simulatedSupabase.login($('loginMatricule').value, $('loginPassword').value);
+    if(result.error){
+      $('authError').textContent = result.error.message;
+      $('authError').classList.add('show');
+      return;
+    }
+    showStudentSpace(result.data);
+  });
+
+  const faculteSel = $('faculte');
+  const typeSel = $('typeFrais');
+  const montantInput = $('montant');
+
+  function formatUSD(n){
+    return n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' $';
+  }
+
+  function updateMontant(){
+    const fac = faculteSel.value;
+    const type = typeSel.value;
+    if(fac && type){
+      const amount = feesBase[type] * facMultiplier[fac];
+      montantInput.value = formatUSD(amount);
+      montantInput.classList.add('filled');
+      montantInput.dataset.raw = amount.toFixed(2);
+    } else {
+      montantInput.value = '';
+      montantInput.classList.remove('filled');
+      montantInput.dataset.raw = '';
+    }
+  }
+
+  faculteSel.addEventListener('change', updateMontant);
+  typeSel.addEventListener('change', updateMontant);
+
+  // Payment mode toggle
+  const modes = document.querySelectorAll('.pay-mode');
+  const panelMobile = $('panel-mobile');
+  const panelCarte = $('panel-carte');
+  let currentMode = 'mobile';
+
+  modes.forEach(m => {
+    m.addEventListener('click', () => {
+      modes.forEach(x => x.classList.remove('active'));
+      m.classList.add('active');
+      currentMode = m.dataset.mode;
+      if(currentMode === 'mobile'){
+        panelMobile.style.display = '';
+        panelCarte.style.display = 'none';
+      } else {
+        panelMobile.style.display = 'none';
+        panelCarte.style.display = '';
+      }
+      clearAllErrors();
+    });
+  });
+
+  // Card number auto-formatting (groups of 4)
+  $('cardNumber').addEventListener('input', function(e){
+    let v = e.target.value.replace(/\D/g,'').slice(0,16);
+    e.target.value = v.replace(/(.{4})/g,'$1 ').trim();
+  });
+
+  // Expiry auto-formatting MM/AA
+  $('cardExp').addEventListener('input', function(e){
+    let v = e.target.value.replace(/\D/g,'').slice(0,4);
+    if(v.length >= 3) v = v.slice(0,2) + '/' + v.slice(2);
+    e.target.value = v;
+  });
+
+  $('cardCvv').addEventListener('input', function(e){
+    e.target.value = e.target.value.replace(/\D/g,'').slice(0,3);
+  });
+
+  $('phone').addEventListener('input', function(e){
+    e.target.value = e.target.value.replace(/[^\d]/g,'').slice(0,10);
+  });
+
+  function setError(fieldId, errId, show){
+    $(fieldId).classList.toggle('invalid', show);
+    const err = $(errId);
+    if(err) err.classList.toggle('show', show);
+  }
+
+  function clearAllErrors(){
+    ['matricule','nom','faculte','typeFrais','phone','cardNumber','cardExp','cardCvv'].forEach(f=>{
+      const el = $(f);
+      if(el) el.classList.remove('invalid');
+    });
+    document.querySelectorAll('.error-msg').forEach(e=>e.classList.remove('show'));
+  }
+
+  function validate(){
+    clearAllErrors();
+    let ok = true;
+
+    if(!$('matricule').value.trim()){ setError('matricule','err-matricule',true); ok=false; }
+    if(!$('nom').value.trim()){ setError('nom','err-nom',true); ok=false; }
+    if(!faculteSel.value){ setError('faculte','err-faculte',true); ok=false; }
+    if(!typeSel.value){ setError('typeFrais','err-typeFrais',true); ok=false; }
+
+    if(currentMode === 'mobile'){
+      const phone = $('phone').value.trim();
+      if(!/^0\d{8,9}$/.test(phone)){ setError('phone','err-phone',true); ok=false; }
+    } else {
+      const cardDigits = $('cardNumber').value.replace(/\s/g,'');
+      const exp = $('cardExp').value;
+      const cvv = $('cardCvv').value;
+      if(cardDigits.length !== 16){ setError('cardNumber','err-cardNumber',true); ok=false; }
+      if(!/^\d{2}\/\d{2}$/.test(exp)){ setError('cardExp','err-cardExp',true); ok=false; }
+      if(cvv.length !== 3){ setError('cardCvv','err-cardCvv',true); ok=false; }
+    }
+
+    return ok;
+  }
+
+  const overlay = $('overlay');
+  const modalProcessing = $('modalProcessing');
+  const modalSuccess = $('modalSuccess');
+  const submitBtn = $('submitBtn');
+
+  function genReference(){
+    const date = new Date().toISOString().slice(0,10).replace(/-/g,'');
+    const random = crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().padStart(7,'0').slice(0,7);
+    return `TMB-${date}-${random}`;
+  }
+
+  function appendReceiptRow(container, label, value){
+    const row = document.createElement('div');
+    const labelEl = document.createElement('span');
+    const valueEl = document.createElement('span');
+    labelEl.textContent = label;
+    valueEl.textContent = value;
+    row.append(labelEl, valueEl);
+    container.appendChild(row);
+  }
+
+  function renderReceipt(payment){
+    const receipt = $('receiptBody');
+    receipt.replaceChildren();
+    appendReceiptRow(receipt, 'Référence', payment.reference);
+    appendReceiptRow(receipt, 'Date', new Date(payment.created_at).toLocaleString('fr-FR'));
+    appendReceiptRow(receipt, 'Matricule', payment.matricule);
+    appendReceiptRow(receipt, 'Nom', payment.nom_complet);
+    appendReceiptRow(receipt, 'Faculté', payment.faculte_label);
+    appendReceiptRow(receipt, 'Type de frais', payment.type_frais_label);
+    appendReceiptRow(receipt, 'Mode', payment.mode_label);
+    appendReceiptRow(receipt, 'Compte', payment.compte_masque);
+    appendReceiptRow(receipt, 'Montant', formatUSD(payment.montant_usd));
+    appendReceiptRow(receipt, 'Statut', payment.statut);
+    if(payment.nombre_paiements){
+      appendReceiptRow(receipt, 'Historique étudiant', `${payment.nombre_paiements} paiement(s) enregistré(s)`);
+    }
+  }
+
+  $('paymentForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    if(!validate()) return;
+
+    submitBtn.disabled = true;
+    overlay.classList.add('show');
+    modalProcessing.style.display = '';
+    modalSuccess.style.display = 'none';
+
+    setTimeout(async () => {
+      modalProcessing.style.display = 'none';
+      modalSuccess.style.display = '';
+
+      const facLabel = faculteSel.options[faculteSel.selectedIndex].text;
+      const typeLabel = typeSel.options[typeSel.selectedIndex].text;
+      const modeLabel = currentMode === 'mobile' ? 'Pepele Mobile' : 'Carte Bancaire TMB';
+
+      const cardDigits = $('cardNumber').value.replace(/\s/g,'');
+      const payment = {
+        id: crypto.randomUUID ? crypto.randomUUID() : genReference(),
+        student_id: currentStudent.id,
+        reference: genReference(),
+        matricule: $('matricule').value.trim(),
+        nom_complet: $('nom').value.trim(),
+        faculte: faculteSel.value,
+        faculte_label: facLabel,
+        type_frais: typeSel.value,
+        type_frais_label: typeLabel,
+        montant_usd: Number(montantInput.dataset.raw),
+        mode_paiement: currentMode,
+        mode_label: modeLabel,
+        compte_masque: currentMode === 'mobile'
+          ? $('phone').value.replace(/.(?=.{3})/g, '*')
+          : `**** **** **** ${cardDigits.slice(-4)}`,
+        statut: 'CONFIRMÉ',
+        created_at: new Date().toISOString()
+      };
+      const result = await simulatedSupabase.insert(payment);
+      const history = await simulatedSupabase.byMatricule(payment.matricule);
+      result.data.nombre_paiements = history.data.length;
+      renderReceipt(result.data);
+      submitBtn.disabled = false;
+    }, 1600);
+  });
+
+  $('printReceiptBtn').addEventListener('click', () => window.print());
+
+  $('closeModalBtn').addEventListener('click', () => {
+    overlay.classList.remove('show');
+    $('paymentForm').reset();
+    $('matricule').value = currentStudent.matricule;
+    $('nom').value = currentStudent.nom_complet;
+    updateMontant();
+    clearAllErrors();
+  });
+
+  const savedStudent = simulatedSupabase.currentStudent();
+  if(savedStudent) showStudentSpace(savedStudent);
+  else showAuth('register');
+
+})();
+</script>
+
+</body>
+</html>
